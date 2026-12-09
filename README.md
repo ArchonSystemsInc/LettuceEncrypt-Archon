@@ -32,6 +32,22 @@ This fork contains several enhancements:
 2. Dynamic configuration of domains to generate certificate(s).
 3. Net6 TlsHandshakeCallbackOptions support, with async certificate selection.
 
+This fork is the canonical repository; upstream (natemcmaster/LettuceEncrypt) is abandoned, so upstream behaviour is
+not a constraint on design choices here.
+
+#### Maintainer notes
+
+- ACME library: Webprofusion.Certify.ACME.Anvil (namespace `Certify.ACME.Anvil`), not Certes. Certes'
+  `CertificateChain.MatchesPreferredChain` matches any certificate in the chain, so `PreferredChain = "ISRG Root X1"`
+  kept returning the X2-anchored chain, and the upstream fix was never merged. Anvil matches only the root-most
+  certificate's issuer, like Certbot's `--preferred-chain`.
+- Old devices that don't follow AIA need the ISRG Root X1 chain. `PfxBuilder.Build` defaults
+  `useLegacyKeyAlgorithms = true`. If an ECDSA (ES256, the default) certificate still anchors to X2 because Let's
+  Encrypt offers no ECDSA-to-X1 alternate, use `KeyAlgorithm = RS256`. Check a renewed chain with
+  `openssl crl2pkcs7 -nocrl -certfile fullchain.pem | openssl pkcs7 -print_certs -noout`.
+- Known limitation: wildcard certificates can be issued (DNS-01) but are never matched at handshake time (the runtime
+  store looks up exact names).
+
 Please see https://github.com/ArchonSystemsInc/LettuceEncrypt-Archon/security/policy if you wish to report a security concern.
 
 ## Will this work for me?
